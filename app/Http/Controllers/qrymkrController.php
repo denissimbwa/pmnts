@@ -81,7 +81,7 @@ public static function clients_get($params=null){
                                 'cl.tx_fee_dp'=>'',
                                 'cl.tx_fee_wd'=>'',
                                 'cl.amount'=>'',
-                                "(select case when sum(amount_cash) is null then 0 else sum(amount_cash) end from tx_api_refs ap where ap.client_id=cl.id and ap.tx_status='success' and ap.active_status='complete' ) as amount_total"=>'',
+                                "(select case when sum(amount_cash) is null then 0 else sum(amount_cash) end from tx_api_refs ap where ap.client_id=cl.id and  ( ap.tx_status='success' and ap.active_status='complete' or (ap.tx_type='withdraw' and ap.active_status is not null and ap.active_status!='failed' ) ) ) as amount_total"=>'',
                                 "(select count(*) from tx_api_refs ap where ap.client_id=cl.id and ap.tx_status='failed' and ap.active_status='complete' ) as failed_tx_count"=>'',
                                 "(select count(*) from tx_api_refs ap where ap.client_id=cl.id and ap.active_status='complete' ) as tx_count"=>'',
                                 "(select count(*) from tx_api_refs ap where ap.client_id=cl.id and ap.active_status='pending' ) as tx_pending"=>'',
@@ -1254,7 +1254,9 @@ public static function tx_initiation_api_client_withdraw($rq,$client_detail,$amo
         $tx_data['client_id']=$rq->input('client_id');
         $tx_data['pay_id']="none";
         $tx_data['tx_cash_back']=$client_detail->tx_cash_back*-1;
-        
+
+        $tx_data['amount_cash']=$amount*-1;         //
+        //
 
 
 
