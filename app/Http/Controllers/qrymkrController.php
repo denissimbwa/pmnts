@@ -1256,6 +1256,8 @@ public static function tx_initiation_api_client_withdraw($rq,$client_detail,$amo
         $tx_data['tx_cash_back']=$client_detail->tx_cash_back*-1;
 
         $tx_data['amount_cash']=$amount*-1;         //
+        $tx_data['active_status']='new';         //
+        
         //
 
 
