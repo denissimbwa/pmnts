@@ -3,7 +3,7 @@
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
-
+ 
 return new class extends Migration
 {
     /**
@@ -28,6 +28,12 @@ return new class extends Migration
             $table->string('active_status')->default("active");
             $table->string('open_time')->default("06:00");
             $table->string('close_time')->default("18:00");
+            $table->string('bank_code')->default("EQUITY");             //EQUITY , STANBIC , CENTENARY , FINANCE , HOUSING , 
+            $table->string('bank_acc_number')->default("");
+            $table->string('bank_charge')->double("0");
+            $table->string('bank_tetail1')->default("");
+            $table->string('bank_tetail2')->default("");
+            $table->string('bank_tetail3')->default("");
             
             $table->string('image');
             $table->string('param1');

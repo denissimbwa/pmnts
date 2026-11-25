@@ -1,7 +1,7 @@
 @extends('layouts.layout_account')
 
 @section('content')
-
+ 
 <div class="content-body" style="min-height: 887px; margin-top:20px;">
                     <div class="col-lg-6" >
                         <div class="card">
@@ -22,6 +22,9 @@
                                         </div>
                                         <div class="form-group">Amount
                                             <input type="number" name="amount" max="{{ $client_detail->amount_total }}" value="{{ $client_detail->amount_total }}"  min="0" step="50" required class="form-control input-rounded" placeholder="Amount To Transfer" >
+                                        </div>
+                                        <div class="form-group">Fill Bank Account If Transfer to Bank
+                                            <input type="number" name="bank_acc_number" value="{{ $client_detail->amount_total }}" class="form-control input-rounded" placeholder="Bank Account Number" >
                                         </div>
                                         <div class="form-group">Confirm with your password
                                             <input type="password" required class="form-control input-default" placeholder="Password">

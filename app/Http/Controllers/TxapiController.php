@@ -29,7 +29,7 @@ public static function tx_api_request($id){
 
    $channel_detail=$channel_detail[0]??$channel_detail;
    $api=$channel_detail->acc_name;
-
+ 
    //Choose which api service should handle the enitity
    if($api==="easypay UGX")
      {
@@ -44,7 +44,12 @@ public static function tx_api_request($id){
       if($tx_detail->tx_type==="deposit")
         return self::relworks_request_deposit($tx_detail);
       else
-        return self::relworks_request_withdraw($tx_detail);
+       {
+        if($tx_detail->bank_name!=null && !$tx_detail->bank_name!=="" && $tx_detail->bank_acc_number!=null && !$tx_detail->bank_acc_number!=="")
+            return self::relworks_request_withdraw_bank($tx_detail);
+        else
+            return self::relworks_request_withdraw($tx_detail);
+       }
      }
    else if($api==="cash UGX")
      self::cashug_request($tx_detail);
@@ -284,10 +289,139 @@ curl_close($curl);
 
 
 //Send mobile money transaction to RELWORKS
+public static function relworks_request_withdraw_bank($tx_detail)
+   {
+    Log::channel('slackNotification')->info('RELWORKS WITHDRAW GW1', ['detail'=>$tx_detail,'tx_id'=>$tx_detail->tx_id, 'amount'=>$tx_detail->ref_amount , 'acc_no'=>config('api_config.relworks_mm_acc_no'),'link'=>config('api_config.relworks_mm_endpoint').'/request-payment' ]);
+    DB::table('tx_api_refs')->where('tx_id','=',$tx_detail->tx_id)->update([ 'active_status'=>'processing','status'=>'processing' ]);
+    $mobile_phone_number="+".(MethodsController::class)::mobile_phone_maker(['mobile'=>$tx_detail->ref_id,'currency'=>$tx_detail->currency_source]);
+    $network=(MethodsController::class)::get_telecom_name($mobile_phone_number);
+    $affected=DB::table('tx_api_refs')->where('id','=',$tx_detail->id)->update([ 'tx_status'=>'pending' ]);
+    $tx_amount=($tx_detail->ref_amount*1-$tx_detail->tx_fee*1);
+     
+     
+    //Fetch product banks from realworks 
+    $curl = curl_init();
+    curl_setopt_array($curl, array(
+      CURLOPT_URL => 'https://payments.relworx.com/api/products',
+    //  CURLOPT_URL => $link,
+      CURLOPT_RETURNTRANSFER => true,
+      CURLOPT_ENCODING => '',
+      CURLOPT_MAXREDIRS => 10,
+      CURLOPT_TIMEOUT => 0,
+      CURLOPT_FOLLOWLOCATION => true,
+      CURLOPT_HTTP_VERSION => CURL_HTTP_VERSION_1_1,
+      CURLOPT_CUSTOMREQUEST => 'POST',
+      CURLOPT_POSTFIELDS => json_encode(['account_no' => config('api_config.relworks_mm_acc_no'),'currency' => 'UGX','amount' => $tx_amount,'description' => 'Withdraw Request.']),
+      CURLOPT_HTTPHEADER => array(
+        'Authorization: Bearer ' . config('api_config.relworks_mm_tocken'),
+        'Content-Type: application/json',
+        'Accept: application/json'
+      ),
+    ));
+    $response = curl_exec($curl);
+    curl_close($curl);
+    Log::channel('slackNotification')->info('RELWORKS BANK RESPONSE '.$tx_detail->bank_acc_number, ['api_response'=>$response,'TOCKEN'=>config('api_config.relworks_mm_tocken') ]);
+    $response=json_decode($response,true);
+    //Identify bank code
+    $bank_code=null;
+    if($response['success']==true){
+      $products=$response['products'];
+      for($t=0; $t<count($products);$t++)
+        {
+         if(strpos($products['code'], $tx_detail->bank_name) >= 0 && strpos($products['code'], $tx_detail->bank_name) < strlen($s1))
+          $bank_code=$products['code'];
+        }
+    }
+    else
+    {
+     Log::channel('slackNotification')->info('RELWORKS BANK TX FAILED '.$tx_detail->bank_acc_number, ['api_response'=>$response ]);
+     return $response;
+    }
+    
+//Validate Transaction
+    $curl = curl_init();
+    curl_setopt_array($curl, array(
+      CURLOPT_URL => 'https://payments.relworx.com/api/products/validate',
+    //  CURLOPT_URL => $link,
+      CURLOPT_RETURNTRANSFER => true,
+      CURLOPT_ENCODING => '',
+      CURLOPT_MAXREDIRS => 10,
+      CURLOPT_TIMEOUT => 0,
+      CURLOPT_FOLLOWLOCATION => true,
+      CURLOPT_HTTP_VERSION => CURL_HTTP_VERSION_1_1,
+      CURLOPT_CUSTOMREQUEST => 'POST',
+      CURLOPT_POSTFIELDS => json_encode(['account_no' => config('api_config.relworks_mm_acc_no'),'reference' => $tx_detail->tx_id,'msisdn' => $tx_detail->bank_acc_number,'amount' => $tx_amount,'narration' => 'Transfer form wallet to bank account','product_code'=>$bank_code,'depositor_name'=>config('api_config.app_name'),'account_name'=>$tx_detail->bank_tetail1, 'contact_phone'=>$tx_detail->mobile ]),
+      CURLOPT_HTTPHEADER => array(
+        'Authorization: Bearer ' . config('api_config.relworks_mm_tocken'),
+        'Content-Type: application/json',
+        'Accept: application/json'
+      ),
+    ));
+    $response = curl_exec($curl);
+    curl_close($curl);
+    Log::channel('slackNotification')->info('RELWORKS VALIDATION RESPONSE '.$mobile_phone_number, ['api_response'=>$response,'CURLOPT_POSTFIELDS'=>json_encode(CURLOPT_POSTFIELDS),'CURLOPT_URL'=>config('api_config.relworks_mm_endpoint').'/request-payment','TOCKEN'=>config('api_config.relworks_mm_tocken') ]);
+
+    $validation_reference=null;
+    $charge=0;
+    $response=json_decode($response,true);
+    if($response['success']==true){
+     $validation_reference=$response['validation_reference'];
+     $charge=$response['charge'];
+    }
+   else{
+     Log::channel('slackNotification')->info('RELWORKS BANK Validation FAILED '.$tx_detail->bank_acc_number, ['api_response'=>$response ]);
+     return $response;
+    }
+
+
+    //Complete the transaction
+    $curl = curl_init();
+    curl_setopt_array($curl, array(
+      CURLOPT_URL => 'https://payments.relworx.com/api/products/purchase',
+    //  CURLOPT_URL => $link,
+      CURLOPT_RETURNTRANSFER => true,
+      CURLOPT_ENCODING => '',
+      CURLOPT_MAXREDIRS => 10,
+      CURLOPT_TIMEOUT => 0,
+      CURLOPT_FOLLOWLOCATION => true,
+      CURLOPT_HTTP_VERSION => CURL_HTTP_VERSION_1_1,
+      CURLOPT_CUSTOMREQUEST => 'POST',
+      CURLOPT_POSTFIELDS => json_encode(['account_no' => config('api_config.relworks_mm_acc_no'),'validation_reference' => $validation_reference ]),
+      CURLOPT_HTTPHEADER => array(
+        'Authorization: Bearer ' . config('api_config.relworks_mm_tocken'),
+        'Content-Type: application/json',
+        'Accept: application/json'
+      ),
+    ));
+    $response = curl_exec($curl);
+    curl_close($curl);
+    Log::channel('slackNotification')->info('RELWORKS BANK FINAL RESPONSE '.$validation_reference, ['api_response'=>$response ]);
+
+
+
+    $response=json_decode($response,true);
+//    return $response['status'];
+    if($response==null)
+      return $dta['status']="failed";
+      
+    $dta['status']=($response['success']==="successful" || $response['success']==true) ? "success" : $response['success'];
+    $dta['message']=$response['message'];
+//    $dta['link']=$response['meta']['authorization']['redirect'];
+
+    if($response['success']==="successful" || $response['success']==true)
+      DB::table('tx_api_refs')->where('tx_id','=',$tx_detail->tx_id )->update([ 'active_status'=>'processing','status'=>'pending' ]);
+    else
+      DB::table('tx_api_refs')->where('tx_id','=',$tx_detail->tx_id )->update([ 'active_status'=>'failed','status'=>'failed' ]);
+
+    return $dta;
+}
+
+
+//Send mobile money transaction to RELWORKS
 public static function relworks_request_withdraw($tx_detail)
    {
     Log::channel('slackNotification')->info('RELWORKS WITHDRAW GW1', ['detail'=>$tx_detail,'tx_id'=>$tx_detail->tx_id, 'amount'=>$tx_detail->ref_amount , 'acc_no'=>config('api_config.relworks_mm_acc_no'),'link'=>config('api_config.relworks_mm_endpoint').'/request-payment' ]);
-    DB::table('tx_api_refs')->where('tx_id','=',$tx_detail->tx_id)->update([ 'status'=>'processing' ]);
+    DB::table('tx_api_refs')->where('tx_id','=',$tx_detail->tx_id)->update([ 'active_status'=>'processing','status'=>'processing' ]);
     $mobile_phone_number="+".(MethodsController::class)::mobile_phone_maker(['mobile'=>$tx_detail->ref_id,'currency'=>$tx_detail->currency_source]);
     $network=(MethodsController::class)::get_telecom_name($mobile_phone_number);
     $affected=DB::table('tx_api_refs')->where('id','=',$tx_detail->id)->update([ 'tx_status'=>'pending' ]);
@@ -325,14 +459,14 @@ public static function relworks_request_withdraw($tx_detail)
     if($response==null)
       return $dta['status']="failed";
       
-    $dta['status']=($response['success']==="successful") ? "success" : $response['success'];
+    $dta['status']=($response['success']==="successful" || $response['success']==true) ? "success" : $response['success'];
     $dta['message']=$response['message'];
 //    $dta['link']=$response['meta']['authorization']['redirect'];
 
-    if($response['success']==="successful")
-      DB::table('tx_api_refs')->where('tx_id','=',$tx_detail->tx_id )->update([ 'status'=>'pending' ]);
+    if($response['success']==="successful" || $response['success']==true)
+      DB::table('tx_api_refs')->where('tx_id','=',$tx_detail->tx_id )->update([ 'active_status'=>'processing','status'=>'pending' ]);
     else
-      DB::table('tx_api_refs')->where('tx_id','=',$tx_detail->tx_id )->update([ 'status'=>'failed' ]);
+      DB::table('tx_api_refs')->where('tx_id','=',$tx_detail->tx_id )->update([ 'active_status'=>'failed','status'=>'failed' ]);
 
     return $dta;
 }

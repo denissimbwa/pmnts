@@ -311,7 +311,7 @@ class webrqController extends Controller
         $web_access=(\Session::get('user') !=null);  //check if it is an api request;
         
         $access_code=$rq->header('access_code');
-        
+         
              $params=null;
 //             $params['condition'][]=[' and ','cl.access_code','=', $access_code ];
              $params['condition'][]=[' and ','cl.id','=',$id];
@@ -319,7 +319,7 @@ class webrqController extends Controller
              $dta=(qrymkrController::class)::clients_get($params);
              $dta=$dta['body'][0];
 
-//             Log::channel('slackNotification')->info('Client Profile', ['body'=>$dta,'request'=>json_encode($rq->input()) , 'params'=>$params] );
+             Log::channel('slackNotification')->info('Client Profile', ['body'=>$dta,'request'=>json_encode($rq->input()) , 'params'=>$params] );
              
              $success=($dta==null ) ? 'failed':'success';
              if(!$web_access)
@@ -381,7 +381,7 @@ class webrqController extends Controller
     
 
 //Register or update client
-    public function clients_register(Request $rq,$provider_id,$id=null){
+    public function clients_register(Request $rq,$id,$provider_id=null){
         if($rq->input()!=null)
              {
                     $rq->merge(['table'=>"client", 'user_id'=>\Session::get('user')->id ]);
@@ -397,10 +397,12 @@ class webrqController extends Controller
         else{
             $client_code=\Session::get('user')->id.((MethodsController::class)::code_generator(4));
             $dta=($id!=null)?DB::table('client')->find($id):null;
+/*
             if($dta==null)
               $dta=(object)array('center_code'=>$client_code);
             else
               $dta->center_code=($dta==null)?$client_code:$dta->center_code;
+*/
             return view('pages.admin_end.clients_register',['dta'=>$dta,'client_id'=>$client_code]); //['center_code'=>$center_code,'dta'=>$dta]
         }
     }
@@ -1646,9 +1648,17 @@ class webrqController extends Controller
        //$client=DB::table('client')->where('active_status','=','active')->where('id','=',$rq->input('client_id'))->where('access_code','=',$rq->input('access_code') )->get();
        if($client_detail !== null )
          {
-          $amount=($rq->input('amount')==null) ? $client_detail->amount_total : $rq->input('amount');
+          $amount=($rq->input('amount')==null) ? $client_detail->amount_total : (($web_access) ? $rq->input('amount') : "0" );
           $rq->merge(['tx_type'=>'withdraw','tx_fee'=>0,'tx_channel'=>'mmoney', 'currency'=>'UGX','api_channel'=>'RELWORX','tx_cash_back'=>$client_detail->tx_cash_back,'user_id'=>$user_id,'call_back_url'=>$client_detail->call_back_url ]);
+ 
+          if($rq->filled('bank_acc_number'))
+            $rq->merge(['bank_acc_number'=>$client_detail->bank_acc_number,'bank_name'=>$client_detail->bank_code]);
+            
           Log::channel('slackNotification')->info('Withdrawing Proxy', ['request'=>$rq->input()] );
+          
+          if($amount <= 0)
+            return (!$web_access) ? ['status'=>'failed','message'=>'Failed to initialise transaction','code'=>'500'] : redirect('withdraw_mm_api_client',$client_id) ;
+            
           $dta=(qrymkrController::class)::tx_initiation_api_client_withdraw($rq,$client_detail,$amount);
 //          return $dta;
               if($dta['status']==="success")

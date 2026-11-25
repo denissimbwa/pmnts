@@ -30,6 +30,7 @@ return [
     'sms_key_uganda' => env('SMS_KEY_UGANDA', "saving"),
     'sms_sender_uganda' => env('SMS_SENDER_UGANDA', "ZHURIS"),
 
+    'app_name' => env('APP_NAME', "ZHURISOFT"),
 ];
 
 ?>

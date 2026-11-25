@@ -66,7 +66,7 @@ public static function transit_account_get($currency){
 public static function clients_get($params=null){
         $query['table']="client cl
                          ";   //user side of invited memeber
-
+ 
         $query['column_values']=[
                                 'cl.id'=>'',
                                 'cl.client_id'=>'',
@@ -81,6 +81,12 @@ public static function clients_get($params=null){
                                 'cl.tx_fee_dp'=>'',
                                 'cl.tx_fee_wd'=>'',
                                 'cl.amount'=>'',
+                                'cl.bank_code'=>'',
+                                'cl.bank_acc_number'=>'',
+                                'cl.bank_charge'=>'',
+                                'cl.bank_tetail1'=>'',
+                                'cl.bank_tetail2'=>'',
+                                'cl.bank_tetail3'=>'',
                                 "(select case when sum(amount_cash) is null then 0 else sum(amount_cash) end from tx_api_refs ap where ap.client_id=cl.id and  ( ap.tx_status='success' and ap.active_status='complete' or (ap.tx_type='withdraw' and ap.active_status is not null and ap.active_status!='failed' ) ) ) as amount_total"=>'',
                                 "(select count(*) from tx_api_refs ap where ap.client_id=cl.id and ap.tx_status='failed' and ap.active_status='complete' ) as failed_tx_count"=>'',
                                 "(select count(*) from tx_api_refs ap where ap.client_id=cl.id and ap.active_status='complete' ) as tx_count"=>'',
