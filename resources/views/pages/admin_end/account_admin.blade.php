@@ -137,7 +137,7 @@
                             <div class="card-body">
                                 <h3 class="card-title text-white">Business Cash</h3>
                                 <div class="d-inline-block">
-                                    <h2 class="text-white">{{ number_format($dta->invested_capital) }}</h2>
+                                    <h2 class="text-white">{{ number_format($wallet_balance-$dta->amount_cash - $dta->tx_cash_back) }}</h2>
                                     <a class="" href="{{route('investment_list_admin')}}">Open</a>
                                 </div>
                                 <span class="float-right display-5 opacity-5"><i class="fa fa-money"></i></span>
@@ -149,7 +149,7 @@
                             <div class="card-body">
                                 <h3 class="card-title text-white">Client Cash</h3>
                                 <div class="d-inline-block">
-                                    <h2 class="text-white">{{ number_format($dta->amount_cash) }}</h2>
+                                    <h2 class="text-white">{{ number_format($dta->amount_cash + $dta->tx_cash_back) }}</h2>
                                     <a class="" href="">Open</a>
                                 </div>
                                 <span class="float-right display-5 opacity-5"><i class="fa fa-heart"></i></span>

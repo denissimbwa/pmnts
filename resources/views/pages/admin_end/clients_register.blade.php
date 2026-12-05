@@ -12,6 +12,11 @@
                                     <form action="{{ route('clients_register') }}" method="POST">
                                         @method('POST')
                                         @csrf
+                                        
+                                            @if($dta!=null)   
+                                                <input name="id" required type="hidden" class="form-control input-default" placeholder="Selling Price" value="{{ old('id')??$dta->id??"" }}">
+                                            @endif
+
                                         <div class="form-group">
                                             <label>Active Status:</label>
                                             <select name="active_status" required class="form-control" id="sel1">
@@ -75,7 +80,11 @@
                                         </div>
                                         <div class="form-group row">
                                             <div class="col-lg-8 ml-auto">
+                                            @if($dta==null)   
                                                 <button type="submit" name="submit" value="submit" class="btn btn-primary"> Enter </button>
+                                            @else
+                                                <button type="submit" name="update" value="upate" class="btn btn-primary"> Update </button>
+                                            @endif
                                             </div>
                                         </div>
                                     </form>

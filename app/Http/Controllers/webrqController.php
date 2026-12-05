@@ -1635,8 +1635,8 @@ class webrqController extends Controller
        $access_code=\Session::get('user')->access_code ?? $rq->header('access_code') ?? "";
 
     $client_id=($client_id==null) ? $rq->input('client_id') : $client_id;
-//       return $rq->input(); 
     Log::channel('slackNotification')->info('Withdraw Proxy', ['request'=>$rq->input()] );
+//       return $rq->input(); 
     if($rq->filled('client_id'))
      {
              $params=null;
@@ -1655,17 +1655,18 @@ class webrqController extends Controller
             $rq->merge(['bank_acc_number'=>$client_detail->bank_acc_number,'bank_name'=>$client_detail->bank_code]);
             
           Log::channel('slackNotification')->info('Withdrawing Proxy', ['request'=>$rq->input()] );
-          
           if($amount <= 0)
-            return (!$web_access) ? ['status'=>'failed','message'=>'Failed to initialise transaction','code'=>'500'] : redirect('withdraw_mm_api_client',$client_id) ;
+            return (!$web_access) ? ['status'=>'failed','message'=>'Failed to initialise transaction','code'=>'500'] : redirect('withdraw_mm_api_client/'.$client_id) ;
+
+//          return $rq->input(); 
             
           $dta=(qrymkrController::class)::tx_initiation_api_client_withdraw($rq,$client_detail,$amount);
 //          return $dta;
               if($dta['status']==="success")
-                    return (!$web_access) ? ['status'=>$dta['mmoney']['status'],'message'=>$dta['mmoney']['message'],'dta'=>$dta['mmoney']] : redirect('withdraw_mm_api_client',$client_id );
+                    return (!$web_access) ? ['status'=>$dta['mmoney']['status'],'message'=>$dta['mmoney']['message'],'dta'=>$dta['mmoney']] : redirect('withdraw_mm_api_client/'.$client_id );
               else
                {
-                 return (!$web_access) ? ['status'=>'failed','message'=>'Failed to initialise transaction','code'=>'500'] : redirect('withdraw_mm_api_client',$client_id) ;
+                 return (!$web_access) ? ['status'=>'failed','message'=>'Failed to initialise transaction','code'=>'500'] : redirect('withdraw_mm_api_client/'.$client_id) ;
                } 
          }
         else

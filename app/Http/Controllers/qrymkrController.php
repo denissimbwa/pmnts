@@ -31,6 +31,7 @@ public static function account_admin($params=null){
         $dta['cash_unbanked']=DB::table('tx_api_refs')->where('recovery_flag','=','yes')->value(DB::raw("SUM(api_amount-recovered_amount)"));
 
         $dta['amount_cash']=DB::table('tx_api_refs')->where('active_status','=','complete')->sum('amount_cash');// value(DB::raw("SUM(api_amount-recovered_amount)"));
+        $dta['tx_cash_back']=DB::table('tx_api_refs')->where('active_status','=','complete')->sum('tx_cash_back');
         $dta['tx_count']=DB::table('tx_api_refs')->where('active_status','=','complete')->count();// value(DB::raw("SUM(api_amount-recovered_amount)"));
         $dta['tx_today']=DB::table('tx_api_refs')->where('active_status','=','complete')->where('tx_type','=','deposit')->where('created_at', '=', date('Y-m-d'))->count();// value(DB::raw("SUM(api_amount-recovered_amount)"));
         $dta['tx_today_incomplete']=DB::table('tx_api_refs')->where('active_status','!=','complete')->where('created_at', '=', date('Y-m-d'))->count();// value(DB::raw("SUM(api_amount-recovered_amount)"));

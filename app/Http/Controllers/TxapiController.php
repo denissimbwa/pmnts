@@ -291,7 +291,7 @@ curl_close($curl);
 //Send mobile money transaction to RELWORKS
 public static function relworks_request_withdraw_bank($tx_detail)
    {
-    Log::channel('slackNotification')->info('RELWORKS WITHDRAW GW1', ['detail'=>$tx_detail,'tx_id'=>$tx_detail->tx_id, 'amount'=>$tx_detail->ref_amount , 'acc_no'=>config('api_config.relworks_mm_acc_no'),'link'=>config('api_config.relworks_mm_endpoint').'/request-payment' ]);
+    Log::channel('slackNotification')->info('RELWORKS BANK WITHDRAW GW1', ['detail'=>$tx_detail,'tx_id'=>$tx_detail->tx_id, 'amount'=>$tx_detail->ref_amount , 'acc_no'=>config('api_config.relworks_mm_acc_no'),'link'=>'https://payments.relworx.com/api/products' ]);
     DB::table('tx_api_refs')->where('tx_id','=',$tx_detail->tx_id)->update([ 'active_status'=>'processing','status'=>'processing' ]);
     $mobile_phone_number="+".(MethodsController::class)::mobile_phone_maker(['mobile'=>$tx_detail->ref_id,'currency'=>$tx_detail->currency_source]);
     $network=(MethodsController::class)::get_telecom_name($mobile_phone_number);
@@ -318,9 +318,11 @@ public static function relworks_request_withdraw_bank($tx_detail)
         'Accept: application/json'
       ),
     ));
+
     $response = curl_exec($curl);
+    
     curl_close($curl);
-    Log::channel('slackNotification')->info('RELWORKS BANK RESPONSE '.$tx_detail->bank_acc_number, ['api_response'=>$response,'TOCKEN'=>config('api_config.relworks_mm_tocken') ]);
+    Log::channel('slackNotification')->info('RELWORKS BANK PRODUCTS '.$tx_detail->bank_acc_number, ['api_response'=>$response,'TOCKEN'=>config('api_config.relworks_mm_tocken') ]);
     $response=json_decode($response,true);
     //Identify bank code
     $bank_code=null;
@@ -337,6 +339,8 @@ public static function relworks_request_withdraw_bank($tx_detail)
      Log::channel('slackNotification')->info('RELWORKS BANK TX FAILED '.$tx_detail->bank_acc_number, ['api_response'=>$response ]);
      return $response;
     }
+
+//     return $response;
     
 //Validate Transaction
     $curl = curl_init();
@@ -394,7 +398,7 @@ public static function relworks_request_withdraw_bank($tx_detail)
       ),
     ));
     $response = curl_exec($curl);
-    curl_close($curl);
+//HALT    curl_close($curl);
     Log::channel('slackNotification')->info('RELWORKS BANK FINAL RESPONSE '.$validation_reference, ['api_response'=>$response ]);
 
 
@@ -409,7 +413,7 @@ public static function relworks_request_withdraw_bank($tx_detail)
 //    $dta['link']=$response['meta']['authorization']['redirect'];
 
     if($response['success']==="successful" || $response['success']==true)
-      DB::table('tx_api_refs')->where('tx_id','=',$tx_detail->tx_id )->update([ 'active_status'=>'processing','status'=>'pending' ]);
+      DB::table('tx_api_refs')->where('tx_id','=',$tx_detail->tx_id )->update([ 'active_status'=>'processing','status'=>'pending','api_fee'=>$charge ]);
     else
       DB::table('tx_api_refs')->where('tx_id','=',$tx_detail->tx_id )->update([ 'active_status'=>'failed','status'=>'failed' ]);
 
