@@ -310,7 +310,7 @@ public static function relworks_request_withdraw_bank($tx_detail)
       CURLOPT_TIMEOUT => 0,
       CURLOPT_FOLLOWLOCATION => true,
       CURLOPT_HTTP_VERSION => CURL_HTTP_VERSION_1_1,
-      CURLOPT_CUSTOMREQUEST => 'POST',
+      CURLOPT_CUSTOMREQUEST => 'GET',
       CURLOPT_POSTFIELDS => json_encode(['account_no' => config('api_config.relworks_mm_acc_no'),'currency' => 'UGX','amount' => $tx_amount,'description' => 'Withdraw Request.']),
       CURLOPT_HTTPHEADER => array(
         'Authorization: Bearer ' . config('api_config.relworks_mm_tocken'),
@@ -324,23 +324,26 @@ public static function relworks_request_withdraw_bank($tx_detail)
     curl_close($curl);
     Log::channel('slackNotification')->info('RELWORKS BANK PRODUCTS '.$tx_detail->bank_acc_number, ['api_response'=>$response,'TOCKEN'=>config('api_config.relworks_mm_tocken') ]);
     $response=json_decode($response,true);
+    $found_banks="";
     //Identify bank code
     $bank_code=null;
     if($response['success']==true){
       $products=$response['products'];
       for($t=0; $t<count($products);$t++)
         {
-         if(strpos($products['code'], $tx_detail->bank_name) >= 0 && strpos($products['code'], $tx_detail->bank_name) < strlen($s1))
-          $bank_code=$products['code'];
+         $found_banks.="( ".$products[$t]['code']." - ".$tx_detail->bank_name.") - ";
+//         if(strpos($products[$t]['code'], $tx_detail->bank_name) >= 0 && strpos($products[$t]['code'], $tx_detail->bank_name) < strlen(1) )
+         if(str_contains($products[$t]['code'], $tx_detail->bank_name))// && strpos($products[$t]['code'], $tx_detail->bank_name) < strlen(1) )
+          $bank_code=$products[$t]['code'];
         }
-    }
+    } 
     else
     {
-     Log::channel('slackNotification')->info('RELWORKS BANK TX FAILED '.$tx_detail->bank_acc_number, ['api_response'=>$response ]);
+     Log::channel('slackNotification')->info('RELWORKS BANK TX FAILED '.$tx_detail->bank_acc_number, [ 'codes'=>$found_banks,'api_response'=>$response ] );
      return $response;
     }
 
-//     return $response;
+//     return ['BANK'=>$bank_code, 'codes'=>$found_banks,'api_response'=>$response ];
     
 //Validate Transaction
     $curl = curl_init();
@@ -354,7 +357,7 @@ public static function relworks_request_withdraw_bank($tx_detail)
       CURLOPT_FOLLOWLOCATION => true,
       CURLOPT_HTTP_VERSION => CURL_HTTP_VERSION_1_1,
       CURLOPT_CUSTOMREQUEST => 'POST',
-      CURLOPT_POSTFIELDS => json_encode(['account_no' => config('api_config.relworks_mm_acc_no'),'reference' => $tx_detail->tx_id,'msisdn' => $tx_detail->bank_acc_number,'amount' => $tx_amount,'narration' => 'Transfer form wallet to bank account','product_code'=>$bank_code,'depositor_name'=>config('api_config.app_name'),'account_name'=>$tx_detail->bank_tetail1, 'contact_phone'=>$tx_detail->mobile ]),
+      CURLOPT_POSTFIELDS => json_encode(['account_no' => config('api_config.relworks_mm_acc_no'),'reference' => $tx_detail->tx_id,'msisdn' => $tx_detail->bank_acc_number,'amount' => $tx_amount,'narration' => 'Transfer form wallet to bank account','product_code'=>$bank_code,'depositor_name'=>config('api_config.app_name'),'account_name'=>$tx_detail->bank_acc_name, 'contact_phone'=>$tx_detail->ref_id ]),
       CURLOPT_HTTPHEADER => array(
         'Authorization: Bearer ' . config('api_config.relworks_mm_tocken'),
         'Content-Type: application/json',
@@ -363,7 +366,7 @@ public static function relworks_request_withdraw_bank($tx_detail)
     ));
     $response = curl_exec($curl);
     curl_close($curl);
-    Log::channel('slackNotification')->info('RELWORKS VALIDATION RESPONSE '.$mobile_phone_number, ['api_response'=>$response,'CURLOPT_POSTFIELDS'=>json_encode(CURLOPT_POSTFIELDS),'CURLOPT_URL'=>config('api_config.relworks_mm_endpoint').'/request-payment','TOCKEN'=>config('api_config.relworks_mm_tocken') ]);
+    Log::channel('slackNotification')->info('RELWORKS VALIDATION RESPONSE '.$bank_code." -  ".$mobile_phone_number, ['api_response'=>$response,'CURLOPT_POSTFIELDS'=>json_encode(CURLOPT_POSTFIELDS),'CURLOPT_URL'=>config('api_config.relworks_mm_endpoint').'/request-payment','TOCKEN'=>config('api_config.relworks_mm_tocken') ]);
 
     $validation_reference=null;
     $charge=0;
@@ -397,11 +400,11 @@ public static function relworks_request_withdraw_bank($tx_detail)
         'Accept: application/json'
       ),
     ));
-    $response = curl_exec($curl);
-//HALT    curl_close($curl);
+   $response = curl_exec($curl);
+    curl_close($curl);
     Log::channel('slackNotification')->info('RELWORKS BANK FINAL RESPONSE '.$validation_reference, ['api_response'=>$response ]);
 
-
+//    return $response;
 
     $response=json_decode($response,true);
 //    return $response['status'];

@@ -1652,18 +1652,18 @@ class webrqController extends Controller
           $rq->merge(['tx_type'=>'withdraw','tx_fee'=>0,'tx_channel'=>'mmoney', 'currency'=>'UGX','api_channel'=>'RELWORX','tx_cash_back'=>$client_detail->tx_cash_back,'user_id'=>$user_id,'call_back_url'=>$client_detail->call_back_url ]);
  
           if($rq->filled('bank_acc_number'))
-            $rq->merge(['bank_acc_number'=>$client_detail->bank_acc_number,'bank_name'=>$client_detail->bank_code]);
+            $rq->merge(['bank_acc_number'=>$client_detail->bank_acc_number,'bank_name'=>$client_detail->bank_code,'bank_acc_name'=>$client_detail->bank_tetail1 ]);
             
           Log::channel('slackNotification')->info('Withdrawing Proxy', ['request'=>$rq->input()] );
           if($amount <= 0)
             return (!$web_access) ? ['status'=>'failed','message'=>'Failed to initialise transaction','code'=>'500'] : redirect('withdraw_mm_api_client/'.$client_id) ;
-
+ 
 //          return $rq->input(); 
             
           $dta=(qrymkrController::class)::tx_initiation_api_client_withdraw($rq,$client_detail,$amount);
 //          return $dta;
               if($dta['status']==="success")
-                    return (!$web_access) ? ['status'=>$dta['mmoney']['status'],'message'=>$dta['mmoney']['message'],'dta'=>$dta['mmoney']] : redirect('withdraw_mm_api_client/'.$client_id );
+                    return (!$web_access) ? ['status'=>$dta['mmoney']['status'],'message'=>$dta['mmoney']['message'],'dta'=>$dta['mmoney']] : redirect('clients_list_admin' );
               else
                {
                  return (!$web_access) ? ['status'=>'failed','message'=>'Failed to initialise transaction','code'=>'500'] : redirect('withdraw_mm_api_client/'.$client_id) ;

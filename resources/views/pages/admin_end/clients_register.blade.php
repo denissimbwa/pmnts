@@ -68,7 +68,7 @@
                                         </div>
                                         
                                         <div class="form-group">Account Name
-                                            <input name="bank_tetail1" type="text" class="form-control input-default" placeholder="Bank Charge" value="{{ $dta->bank_charge ?? old('bank_charge') }}" >
+                                            <input name="bank_tetail1" type="text" class="form-control input-default" placeholder="Bank Acc Name" value="{{ $dta->bank_tetail1 ?? old('bank_tetail1') }}" >
                                         </div>
                                         
                                         <div class="form-group">Withdraw Charges (Bank)
