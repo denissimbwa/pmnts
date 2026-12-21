@@ -366,7 +366,9 @@ public static function relworks_request_withdraw_bank($tx_detail)
     ));
     $response = curl_exec($curl);
     curl_close($curl);
-    Log::channel('slackNotification')->info('RELWORKS VALIDATION RESPONSE '.$bank_code." -  ".$mobile_phone_number, ['api_response'=>$response,'CURLOPT_POSTFIELDS'=>json_encode(CURLOPT_POSTFIELDS),'CURLOPT_URL'=>config('api_config.relworks_mm_endpoint').'/request-payment','TOCKEN'=>config('api_config.relworks_mm_tocken'),'account_name'=>$tx_detail->bank_acc_name ]);
+    Log::channel('slackNotification')->info('RELWORKS VALIDATION REQUEST ', ['account_no' => config('api_config.relworks_mm_acc_no'),'reference' => $tx_detail->tx_id,'msisdn' => $tx_detail->bank_acc_number,'amount' => $tx_amount,'narration' => 'Transfer from wallet to bank account','product_code'=>$bank_code,'depositor_name'=>config('api_config.app_name'),'account_name'=>$tx_detail->bank_acc_name, 'contact_phone'=>$tx_detail->ref_id ]);
+    
+    Log::channel('slackNotification')->info('RELWORKS VALIDATION RESPONSE '.$bank_code." -  ".$mobile_phone_number.'- Dep_Nme:'.config('api_config.app_name'), ['api_response'=>$response,'CURLOPT_POSTFIELDS'=>json_encode(CURLOPT_POSTFIELDS),'CURLOPT_URL'=>config('api_config.relworks_mm_endpoint').'/request-payment','TOCKEN'=>config('api_config.relworks_mm_tocken'),'account_name'=>$tx_detail->bank_acc_name ]);
 
     $validation_reference=null;
     $charge=0;

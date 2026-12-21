@@ -6,7 +6,7 @@
                     <div class="col-lg-6" >
                         <div class="card">
                             <div class="card-body">
-                                <h4 class="card-title">Withdrawing Cash To Client :</h4>
+                                <h4 class="card-title">Withdrawing Cash To Client : From {{ config('api_config.app_name') }}</h4>
                                 <p class="text-muted m-b-15 f-s-12">Name : {{ $client_detail->name }}</p>
                                 <p class="text-muted m-b-15 f-s-12">Mobile : {{ $client_detail->mobile }}</p>
                                 <p class="text-muted m-b-15 f-s-12">Maximum Amount : UGX {{ number_format($client_detail->amount_total) }}</p>
