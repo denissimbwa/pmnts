@@ -147,7 +147,7 @@ public static function tx_push_receive($tx_id){
     if($status==="success")
         DB::table('tx_api_refs')->where('tx_id','=',$tx_detail->tx_id)->update([ 'tx_status'=>$status,'active_status'=>'complete','status'=>$status,'amount_cash'=>$amount_cash,'api_ref_body'=>'Pushed transaction','api_amount'=>($tx_detail->ref_amount*1 + $tx_detail->tx_fee*1 ),'sync_status'=>'yes' ]);
     else
-        DB::table('tx_api_refs')->where('tx_id','=',$tx_detail->tx_id)->update([ 'tx_status'=>$status,'active_status'=>'complete','status'=>$status,'amount_cash'=>'0','api_ref_body'=>'Pushed transaction','api_amount'=>'0','sync_status'=>'yes' ]);
+        DB::table('tx_api_refs')->where('tx_id','=',$tx_detail->tx_id)->update([ 'tx_status'=>$status,'active_status'=>'complete','status'=>$status,'tx_cash_back'=>'0','amount_cash'=>'0','api_ref_body'=>'Pushed transaction','api_amount'=>'0','sync_status'=>'yes' ]);
 
 
 

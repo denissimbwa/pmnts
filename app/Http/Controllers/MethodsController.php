@@ -442,11 +442,11 @@ public static function approval_preview($params){
          $dta['body'][]=['Role',$subject_data->role,$subject_data->role_edit,'text'];
          $dta['body'][]=['Credit Limit',$subject_data->credit_limit,$subject_data->credit_limit_edit,'text'];
        }
-       if($dta['relation']==="tx_api_refs"){                             // Detail about center member
+       if($dta['relation']==="tx_api_refs"){                             // Detail about transaction
          $dta['body'][]=['PARAMETER NAME','PREVIUS STATUS','NEW STATUS','type'];
          $dta['body'][]=['Ref',$subject_data->ref_id,$subject_data->ref_id,'text'];
          $dta['body'][]=['Amount',$subject_data->ref_amount,$subject_data->ref_amount,'text'];
-         $dta['body'][]=['Status',$subject_data->tx_status,"success",'text'];
+         $dta['body'][]=['Status',$subject_data->tx_status,$subject_data->status,'text'];
          $dta['body'][]=['Action',$subject_data->tx_type,$subject_data->tx_type,'text'];
          $dta['body'][]=['Slip No.',$subject_data->slip_no,$subject_data->slip_no,'text'];
          $dta['body'][]=['Mode',$subject_data->tx_value_type,$subject_data->tx_value_type,'text'];

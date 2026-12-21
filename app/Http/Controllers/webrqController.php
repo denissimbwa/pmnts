@@ -2513,7 +2513,7 @@ class webrqController extends Controller
                     $rq->merge(['table'=>"tx_api_refs" ]);
                     $dta=(qrymkrController::class)::open_insert_update($rq);     // call function that registers data
                     $detail=json_decode($dta['body'],true);
-                    if($dta['status']==="success" && ($rq->input('status')==="success" || $rq->input('status')==="pending") )
+//                    if($dta['status']==="success" && ($rq->input('status')==="success" || $rq->input('status')==="pending" || $rq->input('status')==="failed") )
                         {
                            $params=array('entity_type'=>'request',
                                     'approve_ref_id'=>$rq->input('approve_ref_id'),
@@ -2529,10 +2529,10 @@ class webrqController extends Controller
                                     'ref_center_id'=>'',
                                     );
                            (MethodsController::class)::approval_register($params);
-                         return redirect('provider_list_admin');
-                        }
+                         return redirect('approvals_admin');
+                        } 
                     else
-                        return $rq->back();
+                        return back()->withInput();
              }
         else if($rq->filled('tx_id'))
            {
