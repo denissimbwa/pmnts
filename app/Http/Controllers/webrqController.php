@@ -2531,8 +2531,8 @@ class webrqController extends Controller
                            (MethodsController::class)::approval_register($params);
                          return redirect('approvals_admin');
                         } 
-                    else
-                        return back()->withInput();
+//                    else
+//                        return back()->withInput();
              }
         else if($rq->filled('tx_id'))
            {
