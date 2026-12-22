@@ -1622,7 +1622,7 @@ class webrqController extends Controller
  
     public function relworxreceive(Request $rq,$channel=null){
         $dta=(TxapiController::class)::relworx_receive($rq);
-        return ['code'=>200,'success'=>'success','status'=>'success','message'=>'data received successfully'];
+        return ['code'=>200,'success'=>'successful','status'=>'200','message'=>'data received successfully'];
     }
 
 
